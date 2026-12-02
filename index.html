@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Para ti</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080c22;--ink:#f6efe6;--soft:#e4ebfa;--gold:#ffd9a0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Cormorant Garamond",Georgia,serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#d{touch-action:none}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(24px + env(safe-area-inset-top,0px)) 28px calc(24px + env(safe-area-inset-bottom,0px));opacity:0;pointer-events:none;transition:opacity 1.5s}
+.ov.show{opacity:1;pointer-events:auto}
+#end{z-index:2;background:rgba(8,12,34,.55)}
+button{font:inherit;font-size:1.2rem;font-style:italic;color:var(--ink);background:transparent;border:1px solid rgba(255,217,160,.6);border-radius:99px;padding:.6em 1.8em;cursor:pointer}
+button:active{background:rgba(255,217,160,.2)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.l{opacity:0;animation:fi 1.8s forwards;margin:.8em 0;font-size:1.55rem;line-height:1.35;font-style:italic;max-width:340px}
+.bt{display:flex;flex-direction:column;gap:14px;margin-top:1.6em;opacity:0;animation:fi 1.8s 8s forwards}
+@keyframes fi{to{opacity:1}}
+#hint{position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--soft);font-style:italic;font-size:1.25rem;text-shadow:0 1px 8px rgba(8,12,34,.7);opacity:0;transition:opacity 1.5s;pointer-events:none}
+#hint.show{opacity:.95}
+#dots{position:fixed;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:10px;pointer-events:none}
+#dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);transition:all .8s}
+#dots i.on{background:var(--gold);box-shadow:0 0 10px #ffb86b}
+</style>
+</head>
+<body>
+<canvas id="s"></canvas><canvas id="f"></canvas><canvas id="d"></canvas>
+<div id="hint"></div><div id="dots"></div>
+<div id="end" class="ov"><div id="el"></div><div class="bt" id="bt"><button id="re">Responderle</button><button id="no">Aún no, y está bien</button></div></div>
+<script>
+/* ===== EDITA AQUÍ: nombre, mensajes y final ===== */
+const C={
+ ella:"",  // su nombre (vacío = «para ti»)
+ wa:"",    // tu número con código de país, ej. 506XXXXXXXX (activa «Responderle»)
+ mensajes:[ // cada línea es un renglón; salen al limpiar el vidrio
+  ["Perdón por","cada mentira."],
+  ["Tú merecías","la verdad.","Siempre."],
+  ["Ojalá fuera tan fácil","limpiar el daño","como limpiar este vidrio."],
+  ["No me escondo","detrás de excusas."],
+  ["Lo que siento por ti","nunca fue mentira."],
+  ["Quiero ser alguien","en quien puedas confiar."]],
+ fin:["Todo lo que había detrás del vidrio es verdad.","Te amo, y quiero ganarme de nuevo tu confianza, con hechos.","No tienes que responder nada. Solo quería que lo supieras."]
+};
+/* =============================================== */
+const $=id=>document.getElementById(id),cs=$("s"),cf=$("f"),cd=$("d"),g=cs.getContext("2d"),fc=cf.getContext("2d"),dc=cd.getContext("2d");
+const MS=C.mensajes,N=MS.length,CS=4,POS=[[.5,.14],[.45,.28],[.55,.42],[.45,.56],[.55,.7],[.5,.83]],BK=["255,190,110","255,120,150","120,200,235","255,232,170"];
+const bo=Array.from({length:30},()=>({x:Math.random(),y:Math.random(),r:Math.random()*38+12,c:BK[Math.random()*4|0],ph:Math.random()*6.3,v:(Math.random()-.5)*.004}));
+const bd=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2.4+.8}));
+const ms=MS.map(()=>({t:0,seen:false}));
+let W,H,fw,fh,A,NZ,img,TM,WL=[],wi=0,wp=-1,dr=[],sc=0,finale=false,gl=0,touched=false,wiping=false,px=0,py=0,tp=0,lastSp=0;
+$("dots").innerHTML=MS.map(()=>"<i></i>").join("");
+document.title=C.ella?"Para "+C.ella:"Para ti";
+if(!C.wa)$("re").style.display="none";
+function size(){const D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const c of[cs,cd]){c.width=W*D;c.height=H*D}g.setTransform(D,0,0,D,0,0);dc.setTransform(D,0,0,D,0,0);
+ fw=Math.ceil(W/CS);fh=Math.ceil(H/CS);cf.width=fw;cf.height=fh;A=new Float32Array(fw*fh).fill(1);img=fc.createImageData(fw,fh);NZ=Float32Array.from({length:fw*fh},()=>Math.random()*8-4);mask()}
+function mask(){const m=document.createElement("canvas");m.width=fw;m.height=fh;const x=m.getContext("2d");x.textAlign="center";x.fillStyle=x.strokeStyle="#fff";x.lineJoin="round";
+ [[C.ella?"para "+C.ella:"para ti",fw*.15,fh*.4],["perdón",fw*.3,fh*.53]].forEach(([s,F,y])=>{x.font=`700 ${F}px 'Dancing Script',cursive`;x.lineWidth=F*.06;x.strokeText(s,fw/2,y);x.fillText(s,fw/2,y)});
+ const d=x.getImageData(0,0,fw,fh).data,b=[[1e9,-1],[1e9,-1]],li=n=>(n/fw|0)<fh*.46?0:1;TM=new Float32Array(fw*fh);WL=[];wi=0;
+ for(let n=0;n<fw*fh;n++){const a=d[n*4+3]/255;if(a>.05){TM[n]=a;const i=n%fw,l=li(n);b[l][0]=Math.min(b[l][0],i);b[l][1]=Math.max(b[l][1],i)}}
+ for(let n=0;n<fw*fh;n++)if(TM[n]){const l=li(n);WL.push({n,k:l+(n%fw-b[l][0])/(b[l][1]-b[l][0]+1)})}
+ WL.sort((a,c)=>a.k-c.k);if(wp>=2)wi=WL.length}
+function wipe(x,y,r,s){const cx=x/CS,cy=y/CS,rr=r/CS;
+ for(let j=Math.max(0,cy-rr|0);j<=Math.min(fh-1,cy+rr+1|0);j++)for(let i=Math.max(0,cx-rr|0);i<=Math.min(fw-1,cx+rr+1|0);i++){const d=Math.hypot(i-cx,j-cy)/rr;if(d<1){const t=1-d,n=j*fw+i;A[n]=Math.max(0,A[n]-s*t*t*(3-2*t))}}}
+const at=(x,y)=>A[Math.max(0,Math.min(fh-1,y/CS|0))*fw+Math.max(0,Math.min(fw-1,x/CS|0))];
+function drop(x,y,r,al){dc.globalAlpha=Math.min(1,al);dc.fillStyle="rgba(255,255,255,.07)";dc.strokeStyle="rgba(255,255,255,.45)";dc.lineWidth=1;dc.beginPath();dc.ellipse(x,y,r,r*1.3,0,0,6.283);dc.fill();dc.stroke();
+ dc.fillStyle="rgba(255,255,255,.8)";dc.beginPath();dc.arc(x-r*.3,y-r*.45,r*.3,0,6.283);dc.fill();dc.globalAlpha=1}
+function hint(s){const h=$("hint");if(s){h.textContent=s;h.classList.add("show")}else h.classList.remove("show")}
+function draw(ts){
+ const dt=Math.min(.05,(ts-tp)/1000||0),t=ts/1000;tp=ts;
+ if(wp>=0&&wp<2.05){wp+=dt*.45;while(wi<WL.length&&WL[wi].k<=wp){const w=WL[wi++];A[w.n]=Math.min(A[w.n],1-TM[w.n])}}
+ if(finale)gl=Math.min(1,gl+dt/3.5);
+ const dd=img.data,kk=finale?.8:.09,TT=finale?0:1;
+ for(let n=0,p=0;n<A.length;n++,p+=4){const a=A[n]+(TT-A[n])*kk*dt,y=(n/fw|0)/fh,z=NZ[n];A[n]=a;dd[p]=128+y*14+z;dd[p+1]=144+y*12+z;dd[p+2]=176+z;dd[p+3]=a*240}
+ fc.putImageData(img,0,0);
+ if(!finale&&dr.length<12&&t-lastSp>.9){lastSp=t;dr.push({x:Math.random()*W,y:-8,r:2.4+Math.random()*3.6,mv:0,w:Math.random()*.8,v:0})}
+ dc.clearRect(0,0,W,H);dr=dr.filter(o=>o.y<H+20);
+ for(const o of dr){if(o.mv>0){o.mv-=dt;o.y+=o.v*dt;o.x+=(Math.random()-.5)*14*dt;wipe(o.x,o.y,o.r*1.1+2,1.3)}else if((o.w-=dt)<=0){o.mv=.3+Math.random()*.9;o.v=45+o.r*28+Math.random()*70;o.w=.4+Math.random()*1.5}drop(o.x,o.y,o.r,1)}
+ for(const b of bd){const a=at(b.x*W,b.y*H);if(a>.3)drop(b.x*W,b.y*H,b.r,a)}
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#080c22");gr.addColorStop(1,"#2c1530");g.fillStyle=gr;g.fillRect(0,0,W,H);
+ for(const o of bo){o.x=(o.x+o.v*dt+1)%1;const x=o.x*W,y=o.y*H,al=(.3+.22*Math.sin(t*.8+o.ph))*(1+.9*gl),q=g.createRadialGradient(x,y,0,x,y,o.r);
+  q.addColorStop(0,`rgba(${o.c},${al*.5})`);q.addColorStop(.8,`rgba(${o.c},${al})`);q.addColorStop(1,`rgba(${o.c},0)`);g.fillStyle=q;g.beginPath();g.arc(x,y,o.r,0,6.283);g.fill()}
+ const hx=W*((t%12)/12*1.8-.4),hq=g.createRadialGradient(hx,H*.6,0,hx,H*.6,W*.7);hq.addColorStop(0,"rgba(255,220,160,.28)");hq.addColorStop(1,"rgba(255,220,160,0)");g.fillStyle=hq;g.fillRect(0,0,W,H);
+ const fs=Math.min(27,W*.068);g.font=`italic 500 ${fs}px 'Cormorant Garamond',Georgia,serif`;g.textAlign="center";
+ MS.forEach((L,i)=>{const x=POS[i%6][0]*W,y=POS[i%6][1]*H,q=g.createRadialGradient(x,y,0,x,y,W*.38);q.addColorStop(0,"rgba(255,200,130,.3)");q.addColorStop(1,"rgba(255,200,130,0)");g.fillStyle=q;g.fillRect(x-W*.4,y-W*.4,W*.8,W*.8);
+  g.fillStyle="#fff2d8";L.forEach((s,j)=>g.fillText(s,x,y+(j-(L.length-1)/2)*fs*1.3));
+  const m=ms[i];if(!m.seen){const c=(at(x,y)+at(x-W*.14,y)+at(x+W*.14,y))/3;m.t=c<.5?m.t+dt:Math.max(0,m.t-dt);
+   if(m.t>.8){m.seen=true;sc++;$("dots").children[i].classList.add("on");if(sc===N)setTimeout(()=>{finale=true;hint("");setTimeout(showEnd,4200)},2200)}}});
+ requestAnimationFrame(draw)}
+function showEnd(){$("el").innerHTML=C.fin.map((x,i)=>`<p class="l" style="animation-delay:${i*2.6}s">${x}</p>`).join("");$("end").classList.add("show")}
+function wl(x0,y0,x1,y1){const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/6)),r=Math.max(30,W*.085);for(let i=1;i<=n;i++)wipe(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,r,1.5);if(!touched){touched=true;hint("")}}
+cd.addEventListener("pointerdown",e=>{if(finale)return;px=e.clientX;py=e.clientY;wiping=true;wl(px,py,px,py);try{cd.setPointerCapture(e.pointerId)}catch(_){}});
+cd.addEventListener("pointermove",e=>{if(!wiping||finale)return;wl(px,py,e.clientX,e.clientY);px=e.clientX;py=e.clientY});
+const up=()=>{wiping=false};cd.addEventListener("pointerup",up);cd.addEventListener("pointercancel",up);
+$("re").onclick=()=>window.open("https://wa.me/"+C.wa.replace(/\D/g,""),"_blank");
+$("no").onclick=()=>{$("bt").style.display="none";$("el").innerHTML='<p class="l">Gracias por llegar hasta aquí. Te amo mucho, muchito, demasiado.</p>';setTimeout(()=>$("end").classList.remove("show"),8000)};
+addEventListener("resize",size);size();requestAnimationFrame(draw);
+Promise.race([document.fonts?document.fonts.load("700 40px 'Dancing Script'"):0,new Promise(r=>setTimeout(r,1800))]).catch(()=>0).then(()=>{mask();setTimeout(()=>{wp=0},600)});
+setTimeout(()=>{if(!touched)hint("limpia el vidrio con el dedo")},8000);
+</script>
+</body>
+</html>
